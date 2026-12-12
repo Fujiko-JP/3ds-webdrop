@@ -1,44 +1,33 @@
-TARGET		:=	3DS_WebDrop
-BUILD		:=	build
-SOURCES		:=	source
-INCLUDES	:=	include
+.RECIPEPREFIX := >
+TARGET := 3DS_WebDrop
+SOURCES := source
 
-ARCH	:=	-march=armv6k -mtune=mpcore -mfloat-abi=hard -mtp=soft
-CFLAGS	:=	-g -Wall -O2 -mword-relocations -fomit-frame-pointer -ffunction-sections $(ARCH) -D__3DS__
-CXXFLAGS	:=	$(CFLAGS) -fno-rtti -fno-exceptions -std=gnu++11
-LDFLAGS	=	-specs=3dsx.specs -g $(ARCH) -Wl,-Map,$(notdir $*.map)
+ARCH := -march=armv6k -mtune=mpcore -mfloat-abi=hard -mtp=soft
+CFLAGS := -g -Wall -O2 -mword-relocations -fomit-frame-pointer -ffunction-sections $(ARCH) -D__3DS__ -I$(DEVKITPRO)/libctru/include
+LDFLAGS := -specs=3dsx.specs -g $(ARCH) -Wl,-Map,$(TARGET).map -L$(DEVKITPRO)/libctru/lib
+LIBS := -lctru -lm
 
-LIBS	:= -lctru -lm
-LIBDIRS	:= $(CTRULIB)
+CC := arm-none-eabi-gcc
+LD := arm-none-eabi-gcc
 
-export OUTPUT	:=	$(CURDIR)/$(TARGET)
-export TOPDIR	:=	$(CURDIR)
+CFILES := $(wildcard $(SOURCES)/*.c)
+OFILES := $(notdir $(CFILES:.c=.o))
 
-CFILES		:=	$(foreach dir,$(SOURCES),$(notdir $(wildcard $(dir)/*.c)))
-OFILES		:=	$(CFILES:.c=.o)
-INCLUDE		:=	$(foreach dir,$(INCLUDES),-I$(CURDIR)/$(dir)) -I$(CTRULIB)/include
-LIBPATHS	:=	$(foreach dir,$(LIBDIRS),-L$(dir)/lib)
+.PHONY: all cia clean
 
-PREFIX		:=	arm-none-eabi-
-CC			:=	$(PREFIX)gcc
-CXX			:=	$(PREFIX)g++
-LD			:=	$(PREFIX)gcc
+all: $(TARGET).3dsx
 
-.PHONY: all clean cia
+cia: $(TARGET).elf
+> makerom -f cia -o $(TARGET).cia -elf $(TARGET).elf -rsf app.rsf -target t
 
-all: $(OUTPUT).3dsx
+$(TARGET).3dsx: $(TARGET).elf
+> 3dsxtool $< $@
 
-cia: $(OUTPUT).elf
-	makerom -f cia -o $(OUTPUT).cia -elf $(OUTPUT).elf -rsf app.rsf -target t
-
-$(OUTPUT).3dsx: $(OUTPUT).elf
-	3dsxtool $< $@
-
-$(OUTPUT).elf: $(OFILES)
-	$(LD) $(LDFLAGS) $(OFILES) $(LIBPATHS) $(LIBS) -o $@
+$(TARGET).elf: $(OFILES)
+> $(LD) $(LDFLAGS) $(OFILES) $(LIBS) -o $@
 
 %.o: $(SOURCES)/%.c
-	$(CC) $(CFLAGS) $(INCLUDE) -c $< -o $@
+> $(CC) $(CFLAGS) -c $< -o $@
 
 clean:
-	rm -f *.o *.elf *.3dsx *.cia *.map
+> rm -f *.o *.elf *.3dsx *.cia *.map
