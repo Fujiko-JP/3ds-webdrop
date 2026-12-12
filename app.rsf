@@ -16,6 +16,12 @@ Option:
   EnableCrypt             : false
   MediaFootPadding        : false
 
+SystemControlInfo:
+  SaveDataSize            : 0KB
+  RemasterVersion         : 0
+  StackSize               : 0x40000
+  JumpId                  : 0x000400000F981200
+
 AccessControlInfo:
   CoreVersion             : 2
   DescVersion             : 2
@@ -56,6 +62,7 @@ AccessControlInfo:
   RunnableOnSleep         : false
   SpecialMemoryArrange    : true
   ResourceLimitCategory   : APPLICATION
+  HandleTableSize         : 0x200
   SystemCallAccess:
     ArbitrateAddress: 34
     Break: 60
